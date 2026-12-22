@@ -2,6 +2,7 @@ import streamlit as st
 import cv2
 import numpy as np
 from PIL import Image
+from image_geometry import resize_images
 from reportlab.platypus import (
     SimpleDocTemplate,
     Paragraph,
@@ -144,24 +145,6 @@ def load_image(uploaded_file):
     )
 
     return image_bgr
-
-
-# ============================================================
-# IMAGE RESIZING
-# ============================================================
-
-def resize_images(before, after):
-    """Resize AFTER image to BEFORE image dimensions."""
-
-    height, width = before.shape[:2]
-
-    after = cv2.resize(
-        after,
-        (width, height),
-        interpolation=cv2.INTER_AREA
-    )
-
-    return before, after
 
 
 # ============================================================
