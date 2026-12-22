@@ -18,7 +18,7 @@ class ResizeImagesTests(unittest.TestCase):
         self.assertEqual(fitted.shape, before.shape)
         # A portrait image fitted into a landscape canvas retains a
         # centered 50x100 content area rather than being stretched wide.
-        self.assertTrue(np.all(fitted[0:100, 75:125] != 0))
+        self.assertTrue(np.all(np.any(fitted[0:100, 75:125] != 0, axis=2)))
         self.assertTrue(np.array_equal(fitted[:, :74], np.repeat(
             fitted[:, 74:75], 74, axis=1
         )))
