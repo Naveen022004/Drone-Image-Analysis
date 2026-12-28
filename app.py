@@ -34,28 +34,19 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        .main-title {
-            font-size: 42px;
-            font-weight: 700;
-            text-align: center;
-            margin-bottom: 10px;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #666666;
-            font-size: 18px;
-            margin-bottom: 30px;
-        }
-
-        .status-box {
-            padding: 20px;
-            border-radius: 12px;
-            text-align: center;
-            font-size: 24px;
-            font-weight: bold;
-            margin: 15px 0;
-        }
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+        html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
+        .stApp { background: #f5f7fb; }
+        [data-testid="stSidebar"] { background: #14213d; }
+        [data-testid="stSidebar"] * { color: #f4f7ff !important; }
+        [data-testid="stMetric"] { background: #fff; border: 1px solid #e6eaf1; border-radius: 13px; padding: 15px 16px; box-shadow: 0 2px 8px rgba(20,33,61,.04); }
+        [data-testid="stMetricLabel"] { color: #667085; }
+        [data-testid="stMetricValue"] { color: #14213d; }
+        div[data-testid="stVerticalBlockBorderWrapper"] { background: #fff; border-color: #e6eaf1; border-radius: 13px; }
+        .hero-kicker { color: #5272b8; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .hero-subtitle { color: #667085; font-size: 1rem; margin-top: -8px; margin-bottom: 22px; }
+        .status-box { padding: 18px; border-radius: 12px; text-align: center; font-size: 1.2rem; font-weight: 700; margin: 12px 0; background: #eef3ff; color: #23427d; border: 1px solid #dce6fb; }
+        div.stButton > button, div.stDownloadButton > button { border-radius: 9px; font-weight: 600; }
     </style>
     """,
     unsafe_allow_html=True
@@ -66,15 +57,10 @@ st.markdown(
 # HEADER
 # ============================================================
 
+st.markdown('<div class="hero-kicker">Computer vision · Construction monitoring</div>', unsafe_allow_html=True)
+st.title("Drone Image Analysis")
 st.markdown(
-    '<div class="main-title">🚀 Smart Drone Construction Delay Detector</div>',
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    '<div class="subtitle">'
-    'Analyze BEFORE and AFTER drone images to estimate construction progress.'
-    '</div>',
+    '<div class="hero-subtitle">Compare two site images, highlight visual changes and create a shareable progress report.</div>',
     unsafe_allow_html=True
 )
 
@@ -83,7 +69,8 @@ st.markdown(
 # SIDEBAR
 # ============================================================
 
-st.sidebar.header("⚙️ Analysis Settings")
+st.sidebar.markdown("## 🚁 Site analysis")
+st.sidebar.caption("Configure the visual change detector")
 
 diff_threshold = st.sidebar.slider(
     "Change Sensitivity",
@@ -101,10 +88,10 @@ min_area = st.sidebar.slider(
     step=10
 )
 
-st.sidebar.info(
-    "Lower sensitivity values detect smaller visual changes. "
-    "Increase the minimum change area to remove small noisy regions."
-)
+with st.sidebar.expander("How settings work"):
+    st.write("**Change sensitivity:** lower values detect subtler pixel differences.")
+    st.write("**Minimum change area:** filters out small regions that may be image noise.")
+st.sidebar.warning("Use images captured from similar viewpoints and lighting for more reliable comparisons.")
 
 
 # ============================================================
@@ -114,18 +101,15 @@ st.sidebar.info(
 col1, col2 = st.columns(2)
 
 with col1:
-    before_file = st.file_uploader(
-        "📷 Upload BEFORE Drone Image",
-        type=["jpg", "jpeg", "png"],
-        key="before_image"
-    )
-
+    with st.container(border=True):
+        st.markdown("### 1 · Baseline image")
+        st.caption("Choose the earlier image of the construction site.")
+        before_file = st.file_uploader("Upload BEFORE image", type=["jpg", "jpeg", "png"], key="before_image")
 with col2:
-    after_file = st.file_uploader(
-        "📷 Upload AFTER Drone Image",
-        type=["jpg", "jpeg", "png"],
-        key="after_image"
-    )
+    with st.container(border=True):
+        st.markdown("### 2 · Latest image")
+        st.caption("Choose the later image from a comparable viewpoint.")
+        after_file = st.file_uploader("Upload AFTER image", type=["jpg", "jpeg", "png"], key="after_image")
 
 
 # ============================================================
@@ -436,7 +420,7 @@ def analyze_progress(change_percentage):
 
     if change_percentage < 5:
 
-        status = "🔴 HIGH DELAY"
+        status = "LOW VISUAL CHANGE"
 
         explanation = (
             "Very little significant visual change was detected "
@@ -447,7 +431,7 @@ def analyze_progress(change_percentage):
 
     elif change_percentage < 15:
 
-        status = "🟠 MODERATE DELAY"
+        status = "LIMITED VISUAL CHANGE"
 
         explanation = (
             "Some construction changes were detected, but "
@@ -458,7 +442,7 @@ def analyze_progress(change_percentage):
 
     elif change_percentage < 30:
 
-        status = "🟡 ACCEPTABLE PROGRESS"
+        status = "MODERATE VISUAL CHANGE"
 
         explanation = (
             "A noticeable amount of visual construction "
@@ -469,7 +453,7 @@ def analyze_progress(change_percentage):
 
     else:
 
-        status = "🟢 GOOD PROGRESS"
+        status = "HIGH VISUAL CHANGE"
 
         explanation = (
             "A substantial amount of visual change was "
@@ -733,110 +717,70 @@ if before_file is not None and after_file is not None:
         )
 
         # ----------------------------------------------------
-        # Results
+        # Results overview
         # ----------------------------------------------------
 
         st.divider()
+        st.markdown("## Analysis overview")
+        st.caption("These figures summarize detected visual differences, not verified construction completion.")
 
-        st.subheader(
-            "📊 Construction Analysis"
+        metric1, metric2, metric3, metric4 = st.columns(4)
+        metric1.metric("Changed pixels", f"{change_percentage:.2f}%")
+        metric2.metric("Visual change score", f"{progress_score}/100")
+        metric3.metric("Detected regions", f"{region_count:,}")
+        metric4.metric("Compared image size", f"{before.shape[1]} × {before.shape[0]} px")
+
+        st.markdown(f'<div class="status-box">{status}</div>', unsafe_allow_html=True)
+        st.write(explanation)
+        st.progress(progress_score / 100, text="Heuristic visual-change indicator")
+
+        if before.shape[:2] != after.shape[:2]:
+            st.warning("The uploaded images had different dimensions. The AFTER image was fitted to the BEFORE image canvas while preserving its aspect ratio. Padding or viewpoint differences can affect the comparison.")
+
+        st.info(
+            "Visual change is not the same as construction progress. Lighting, shadows, "
+            "weather, camera angle, moving equipment and temporary objects can all create "
+            "differences. This tool does not determine schedule delay."
         )
 
-        col1, col2, col3 = st.columns(3)
+        overview_tab, compare_tab, method_tab = st.tabs(
+            ["📷 Image comparison", "🔎 Change detection", "🧾 Method & interpretation"]
+        )
+        with overview_tab:
+            image_left, image_right = st.columns(2)
+            with image_left:
+                st.markdown("**BEFORE · Baseline**")
+                st.image(cv2.cvtColor(before, cv2.COLOR_BGR2RGB), use_container_width=True)
+            with image_right:
+                st.markdown("**AFTER · Latest**")
+                st.image(cv2.cvtColor(aligned_after, cv2.COLOR_BGR2RGB), use_container_width=True)
 
-        with col1:
+        with compare_tab:
+            mask_col, boxes_col = st.columns(2)
+            with mask_col:
+                st.markdown("**Difference mask**")
+                st.image(difference_mask, caption="White pixels indicate detected visual differences.", use_container_width=True)
+            with boxes_col:
+                st.markdown("**Detected regions**")
+                st.image(cv2.cvtColor(boxed_image, cv2.COLOR_BGR2RGB), caption="Rectangles mark detected regions on the AFTER image.", use_container_width=True)
+            st.markdown("**Change overlay**")
+            st.image(cv2.cvtColor(highlighted_image, cv2.COLOR_BGR2RGB), caption="Red overlay highlights pixels classified as changed.", use_container_width=True)
 
-            st.metric(
-                "Detected Change",
-                f"{change_percentage:.2f}%"
+        with method_tab:
+            st.markdown("**How to read this result**")
+            st.write(
+                "The application converts both images to grayscale, applies Gaussian blur, "
+                "computes an absolute pixel difference, thresholds the result, filters small "
+                "regions with morphological operations and connected-component area filtering, "
+                "then counts the remaining changed pixels."
             )
-
-        with col2:
-
-            st.metric(
-                "Progress Score",
-                f"{progress_score}%"
+            st.write(
+                "The visual-change score is a fixed heuristic based on the percentage of changed "
+                "pixels. It is not a trained construction-progress model, a probability, or a "
+                "schedule-delay calculation."
             )
-
-        with col3:
-
-            st.metric(
-                "Changed Regions",
-                region_count
-            )
-
-        st.markdown(
-            f"""
-            <div class="status-box">
-                {status}
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        st.write(
-            explanation
-        )
-
-        # ----------------------------------------------------
-        # Progress
-        # ----------------------------------------------------
-
-        st.subheader(
-            "📈 Estimated Progress"
-        )
-
-        st.progress(
-            progress_score / 100
-        )
-
-        # ----------------------------------------------------
-        # Difference Mask
-        # ----------------------------------------------------
-
-        st.divider()
-
-        st.subheader(
-            "🔍 Detected Change Areas"
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            st.image(
-                difference_mask,
-                caption="White = Significant Change",
-                use_container_width=True
-            )
-
-        with col2:
-
-            st.image(
-                cv2.cvtColor(
-                    boxed_image,
-                    cv2.COLOR_BGR2RGB
-                ),
-                caption="Detected Change Regions",
-                use_container_width=True
-            )
-
-        # ----------------------------------------------------
-        # Highlighted Image
-        # ----------------------------------------------------
-
-        st.subheader(
-            "🎯 Construction Change Highlight"
-        )
-
-        st.image(
-            cv2.cvtColor(
-                highlighted_image,
-                cv2.COLOR_BGR2RGB
-            ),
-            caption="Red = Detected Change",
-            use_container_width=True
-        )
+            st.markdown("**Current analysis settings**")
+            st.write(f"- Change sensitivity threshold: **{diff_threshold}**\n- Minimum region area: **{min_area:,} pixels**")
 
         # ----------------------------------------------------
         # PDF
@@ -865,30 +809,23 @@ if before_file is not None and after_file is not None:
 
     except Exception as error:
 
-        st.error(
-            "❌ Unable to process the uploaded images."
-        )
-
-        st.exception(error)
+        st.error("Unable to process these images. Please check that both files are valid JPG or PNG images.")
+        with st.expander("Technical details"):
+            st.exception(error)
 
 else:
-
-    st.info(
-        "👆 Upload both BEFORE and AFTER drone images "
-        "to start the analysis."
-    )
-
-    st.markdown(
-        """
-        ### How it works
-
-        1. Upload a BEFORE drone image.
-        2. Upload an AFTER drone image.
-        3. The application aligns the images.
-        4. Image differences are detected.
-        5. Small noise regions are removed.
-        6. Significant construction changes are identified.
-        7. A progress score is calculated.
-        8. A PDF construction report can be downloaded.
-        """
-    )
+    st.info("Upload both images above to begin your comparison.")
+    st.markdown("### Analysis workflow")
+    steps = st.columns(4)
+    workflow = [
+        ("01", "Upload", "Add baseline and latest site images."),
+        ("02", "Align", "Match image geometry and viewpoint."),
+        ("03", "Compare", "Detect and highlight pixel-level differences."),
+        ("04", "Report", "Review findings and download a PDF summary."),
+    ]
+    for column, (number, title, description) in zip(steps, workflow):
+        with column:
+            with st.container(border=True):
+                st.caption(number)
+                st.markdown(f"**{title}**")
+                st.caption(description)
