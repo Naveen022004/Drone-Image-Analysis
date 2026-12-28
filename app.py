@@ -435,7 +435,7 @@ def analyze_progress(change_percentage):
 
         explanation = (
             "Some construction changes were detected, but "
-            "visible progress appears limited."
+            "visible visual differences appear limited."
         )
 
         score = 45
@@ -495,7 +495,7 @@ def generate_pdf(
 
     story.append(
         Paragraph(
-            "Smart Drone Construction Progress Report",
+            "Drone Image Visual Change Report",
             styles["Title"]
         )
     )
@@ -522,7 +522,7 @@ def generate_pdf(
             f"{change_percentage:.2f}%"
         ],
         [
-            "Estimated Progress Score",
+            "Visual Change Score",
             f"{score}%"
         ],
         [
